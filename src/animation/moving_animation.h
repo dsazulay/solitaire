@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../utils/types.h"
+#include "../base/types.h"
 #include "../card.h"
 #include "../timer.h"
 

@@ -1,7 +1,7 @@
 #include "particle.h"
 
 #include "../timer.h"
-#include "../utils/random.h"
+#include "../base/random.h"
 
 #include <glm/common.hpp>
 

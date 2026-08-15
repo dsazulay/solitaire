@@ -1,6 +1,6 @@
 #include "dealer.h"
 
-#include "utils/random.h"
+#include "base/random.h"
 
 #include <cmath>
 

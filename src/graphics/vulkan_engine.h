@@ -2,8 +2,8 @@
 
 #include "model.h"
 #include "texture.h"
-#include "../utils/handle.h"
-#include "../utils/types.h"
+#include "../base/handle.h"
+#include "../base/types.h"
 
 #include <vulkan/vulkan.h>
 #include <vma/vk_mem_alloc.h>

@@ -1,87 +1,39 @@
 #pragma once
 
-#include "keycodes.h"
+#include "base/types.h"
+#include "base/circular_array.h"
 
-class Event
+struct Event
 {
-public:
-    enum GameEvent {
+    enum class Type : i32
+    {
+        None = 0,
+        Keypress,
+        DragStart,
+        DragEnd,
+        DoubleClick,
+
         NewGame,
         Restart,
+        Pause,
+        GameWin,
         Undo,
         Redo,
+
+        RecompileShaders,
+        PrintCards,
+        RestartParticles,
     };
 
-    Event() = default;
-    Event(const Event& e) = default;
-    Event(Event&& e) = default;
-    auto operator=(const Event& e) -> Event& = default;
-    auto operator=(Event&& e) -> Event& = default;
-    virtual ~Event() = default;
+    Type type{};
+    i32 value{};
+    f32 floatValue{};
+    f32 floatValue2{};
 };
 
-class MouseClickEvent : public Event
+class EventHolder
 {
 public:
-    MouseClickEvent(double xPos, double yPos) : m_xPos(xPos), m_yPos(yPos) {}
-    [[nodiscard]] auto xPos() const -> double { return m_xPos; }
-    [[nodiscard]] auto yPos() const -> double { return m_yPos; }
-
-private:
-    double m_xPos;
-    double m_yPos;
+    static CircularArray<Event, 32> eventList;
 };
 
-class MouseDoubleClickEvent : public Event
-{
-public:
-    MouseDoubleClickEvent(double xPos, double yPos) : m_xPos(xPos), m_yPos(yPos) {}
-    [[nodiscard]] auto xPos() const -> double { return m_xPos; }
-    [[nodiscard]] auto yPos() const -> double { return m_yPos; }
-
-private:
-    double m_xPos;
-    double m_yPos;
-};
-
-class MouseDragEvent : public Event
-{
-public:
-    MouseDragEvent(double xPos, double yPos, bool isStart) : m_xPos(xPos), m_yPos(yPos), m_isStart(isStart) {}
-    [[nodiscard]] auto xPos() const -> double { return m_xPos; }
-    [[nodiscard]] auto yPos() const -> double { return m_yPos; }
-    [[nodiscard]] auto isStart() const -> bool { return m_isStart; }
-
-private:
-    double m_xPos;
-    double m_yPos;
-    bool m_isStart;
-};
-
-class KeyboardPressEvent : public Event
-{
-public:
-    KeyboardPressEvent(KeyCode key) : m_key(key) {}
-    [[nodiscard]] auto key() const -> KeyCode { return m_key; }
-
-private:
-    KeyCode m_key;
-};
-
-class GameWinEvent : public Event {};
-
-class UiGameEvent : public Event
-{
-public:
-    UiGameEvent(Event::GameEvent event) : m_event(event) {}
-    [[nodiscard]] auto event() const -> Event::GameEvent { return m_event; }
-
-private:
-    Event::GameEvent m_event;
-};
-
-class UiRecompileShaderEvent : public Event {};
-
-class UiPrintCardEvent : public Event {};
-
-class UiRestartParticlesEvent : public Event {};

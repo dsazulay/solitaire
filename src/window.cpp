@@ -1,8 +1,6 @@
 #include "window.h"
 
-#include "dispatcher.h"
 #include "event.h"
-#include "keycodes.h"
 #include "utils/log.h"
 
 constexpr f32 DOUBLE_CLICK_MIN_TIME = 0.05f;
@@ -97,17 +95,22 @@ auto Window::mouseButtonCallback(i32 button, i32 action) -> void
     //if (io.WantCaptureMouse)
     //    return;
 
+    Event e;
+    e.floatValue = (f32) mousePos.x;
+    e.floatValue2 = (f32) mousePos.y;
+
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
     {
         m_dragStartTime = (f32) glfwGetTime();
-        MouseDragEvent dragEvent(mousePos.x, mousePos.y, true);
-        Dispatcher<MouseDragEvent>::post(dragEvent);
+
+        e.type = Event::Type::DragStart;
+        EventHolder::eventList.push_back(e);
     }
 
     else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
     {
-        MouseDragEvent dragEvent(mousePos.x, mousePos.y, false);
-        Dispatcher<MouseDragEvent>::post(dragEvent);
+        e.type = Event::Type::DragEnd;
+        EventHolder::eventList.push_back(e);
 
         auto clickTime = (f32) glfwGetTime();
         float timeDiff = clickTime - m_lastClickTime;
@@ -115,8 +118,8 @@ auto Window::mouseButtonCallback(i32 button, i32 action) -> void
 
         if (timeDiff > DOUBLE_CLICK_MIN_TIME && timeDiff < DOUBLE_CLICK_MAX_TIME)
         {
-            MouseDoubleClickEvent doubleClickEvent(mousePos.x, mousePos.y);
-            Dispatcher<MouseDoubleClickEvent>::post(doubleClickEvent);
+            e.type = Event::Type::DoubleClick;
+            EventHolder::eventList.push_back(e);
             return;
         }
 
@@ -154,8 +157,10 @@ auto Window::keyboardCallback(GLFWwindow* window, i32 key, i32, i32 action, i32)
 
     else if (action == GLFW_PRESS)
     {
-        KeyboardPressEvent e((KeyCode) key);
-        Dispatcher<KeyboardPressEvent>::post(e);
+        Event e;
+        e.type = Event::Type::Keypress;
+        e.value = key;
+        EventHolder::eventList.push_back(e);
     }
 }
 

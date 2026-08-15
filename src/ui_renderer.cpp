@@ -5,7 +5,6 @@
 #include <volk/volk.h>
 
 #include "timer.h"
-#include "dispatcher.h"
 #include "event.h"
 #include "utils/log.h"
 
@@ -190,26 +189,26 @@ auto UiRenderer::renderTopBar() -> void
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - 464) * 0.5);
         if (ImGui::Button("New Game", ImVec2{110, 28}))
         {
-            UiGameEvent e(Event::GameEvent::NewGame);
-            Dispatcher<UiGameEvent>::post(e);
+            Event e{ .type = Event::Type::NewGame };
+            EventHolder::eventList.push_back(e);
         }
         ImGui::SameLine();
         if (ImGui::Button("Restart", ImVec2{110, 28}))
         {
-            UiGameEvent e(Event::GameEvent::Restart);
-            Dispatcher<UiGameEvent>::post(e);
+            Event e{ .type = Event::Type::Restart };
+            EventHolder::eventList.push_back(e);
         }
         ImGui::SameLine();
         if (ImGui::Button("Undo", ImVec2{110, 28}))
         {
-            UiGameEvent e(Event::GameEvent::Undo);
-            Dispatcher<UiGameEvent>::post(e);
+            Event e{ .type = Event::Type::Undo };
+            EventHolder::eventList.push_back(e);
         }
         ImGui::SameLine();
         if (ImGui::Button("Redo", ImVec2{110, 28}))
         {
-            UiGameEvent e(Event::GameEvent::Redo);
-            Dispatcher<UiGameEvent>::post(e);
+            Event e{ .type = Event::Type::Redo };
+            EventHolder::eventList.push_back(e);
         }
 
         ImGui::TableNextColumn();
@@ -277,8 +276,8 @@ auto UiRenderer::renderWonWindow() -> void
     if (ImGui::Button("Play again", ImVec2{110, 28}))
     {
         hideWonWindow();
-        UiGameEvent e(Event::GameEvent::NewGame);
-        Dispatcher<UiGameEvent>::post(e);
+        Event e{ .type = Event::Type::NewGame };
+        EventHolder::eventList.push_back(e);
     }
     popPopupWindowStyle();
     ImGui::End();
@@ -376,18 +375,18 @@ auto UiRenderer::renderDebugWindow() -> void
     }
     if (ImGui::Button("Recompile Shaders"))
     {
-        UiRecompileShaderEvent e;
-        Dispatcher<UiRecompileShaderEvent>::post(e);
+        Event e{ .type = Event::Type::RecompileShaders };
+        EventHolder::eventList.push_back(e);
     }
     if (ImGui::Button("Print cards positions"))
     {
-        UiPrintCardEvent e;
-        Dispatcher<UiPrintCardEvent>::post(e);
+        Event e{ .type = Event::Type::PrintCards };
+        EventHolder::eventList.push_back(e);
     }
     if (ImGui::Button("Restart particles"))
     {
-        UiRestartParticlesEvent e;
-        Dispatcher<UiRestartParticlesEvent>::post(e);
+        Event e{ .type = Event::Type::RestartParticles };
+        EventHolder::eventList.push_back(e);
     }
 
     ImGui::End();

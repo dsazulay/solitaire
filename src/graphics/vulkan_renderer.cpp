@@ -4,6 +4,7 @@
 #include "resource_manager.h"
 #include "../components.h"
 #include "vulkan_engine.h"
+#include "../event.h"
 #include <cstddef>
 #include <glm/glm.hpp>
 
@@ -84,6 +85,18 @@ auto VulkanRenderer::render(
     updateCardUniform(cards);
     updateCardBgUniform(cardBgs);
     updateParticleUniform(particles);
+    if (EventHolder::eventList.size() > 0)
+    {
+        const Event& e = EventHolder::eventList[0];
+        switch (e.type)
+        {
+            case Event::Type::RecompileShaders:
+                reloadShaders();
+                break;
+            default:
+        }
+    }
+
     m_vulkanEngine->render();
 }
 

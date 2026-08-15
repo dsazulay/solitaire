@@ -1,6 +1,6 @@
 #pragma once
 
-#include "utils/types.h"
+#include "base/types.h"
 
 #define GLFW_INCLUDE_NONE
 #define GLFW_INCLUDE_VULKAN

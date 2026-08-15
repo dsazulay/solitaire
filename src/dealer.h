@@ -1,7 +1,7 @@
 #pragma once
 
 #include "card.h"
-#include "utils/types.h"
+#include "base/types.h"
 
 #include <functional>
 #include <glm/vec2.hpp>

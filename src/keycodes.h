@@ -1,6 +1,8 @@
 #pragma once
 
-enum class KeyCode
+#include "base/types.h"
+
+enum class KeyCode : i32
 {
     Escape = 256,
     C = 67,

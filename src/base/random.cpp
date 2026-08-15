@@ -1,7 +1,6 @@
 #include "random.h"
 
-std::uniform_real_distribution<f32> Random::s_distribution(
-    0.0, std::nextafter(1.0, 2.0));
+std::uniform_real_distribution<f32> Random::s_distribution(0.0, 1.0);
 std::default_random_engine Random::s_randomEngine;
 
 auto Random::init() -> void

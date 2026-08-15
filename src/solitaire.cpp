@@ -3,12 +3,10 @@
 #include <thread>
 #include <chrono>
 
-#include "event.h"
 #include "graphics/particle.h"
 #include "timer.h"
-#include "keycodes.h"
-#include "dispatcher.h"
-#include "utils/random.h"
+#include "event.h"
+#include "base/random.h"
 
 
 auto Solitaire::run() -> void
@@ -60,26 +58,7 @@ auto Solitaire::init() -> void
     m_scoundrel.init(&m_animationEngine);
     m_uiRenderer.setPlayerAndMatchData(m_freecell.playerData(), m_freecell.matchData());
     gameInputHandler = &m_freecell;
-    gameHandler= &m_freecell;
-
-    Dispatcher<MouseClickEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onMouseClick(arg); });
-    Dispatcher<MouseDoubleClickEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onMouseDoubleClick(arg); });
-    Dispatcher<MouseDragEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onMouseDrag(arg); });
-    Dispatcher<KeyboardPressEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onKeyboardPress(arg); });
-    Dispatcher<GameWinEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onGameWin(arg); });
-    Dispatcher<UiGameEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onUiGameEvent(arg); });
-    Dispatcher<UiRecompileShaderEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onUiRecompileShaderEvent(arg); });
-    Dispatcher<UiPrintCardEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onUiPrintCardEvent(arg); });
-    Dispatcher<UiRestartParticlesEvent>::subscribe(
-        [&] (const auto& arg) { Solitaire::onUiRestartParticlesEvent(arg); });
+    gameHandler = &m_freecell;
 
     // VSync not working on macos ventura
     //glfwSwapInterval(1); // Enable vsync
@@ -116,6 +95,8 @@ auto Solitaire::mainLoop() -> void
 
             continue;
         }
+
+        m_window.pollEvents();
         Timer::update();
 
         gameHandler->update();
@@ -124,16 +105,38 @@ auto Solitaire::mainLoop() -> void
         {
             p.update();
         }
+
+        if (EventHolder::eventList.size() > 0)
+        {
+            Event e = EventHolder::eventList.pop().value();
+            switch (e.type)
+            {
+                case Event::Type::Keypress:
+                    onKeyboardPress((KeyCode) e.value);
+                    break;
+                case Event::Type::GameWin:
+                    onGameWin();
+                    break;
+                case Event::Type::RestartParticles:
+                    for (ParticleSystem& ps : m_ps)
+                    {
+                        ps.start();
+                    }
+                    break;
+                default:
+            }
+        }
+
         m_uiRenderer.render();
-        m_vulkanRenderer.render(gameHandler->cards(),
-                gameHandler->cardBgs(),
-                m_ps,
-                RenderMode::Shaded);
-                //(RenderMode) m_uiRenderer->renderMode());
+        m_vulkanRenderer.render(
+            gameHandler->cards(),
+            gameHandler->cardBgs(),
+            m_ps,
+            RenderMode::Shaded
+            //(RenderMode) m_uiRenderer->renderMode());
+        );
 
         m_window.swapBuffers();
-        m_window.pollEvents();
-
         std::this_thread::sleep_until(targetFps);
     }
 }
@@ -147,58 +150,67 @@ auto Solitaire::sleepToTargetFps(std::chrono::time_point<std::chrono::steady_clo
     } while (diff.count() <= frameTime.count());
 }
 
-auto Solitaire::onMouseClick(const MouseClickEvent& e) -> void
+auto Solitaire::onKeyboardPress(KeyCode keyCode) -> void
 {
-    gameInputHandler->handleClick(e.xPos(), e.yPos(), false, false);
-}
-
-auto Solitaire::onMouseDoubleClick(const MouseDoubleClickEvent& e) -> void
-{
-    gameInputHandler->handleDoubleClick(e.xPos(), e.yPos());
-}
-
-auto Solitaire::onMouseDrag(const MouseDragEvent& e) -> void
-{
-    gameInputHandler->handleClick(e.xPos(), e.yPos(), true, e.isStart());
-}
-
-auto Solitaire::onKeyboardPress(const KeyboardPressEvent& e) -> void
-{
-    if (e.key() == KeyCode::U)
-        gameInputHandler->handleUndo();
-    else if (e.key() == KeyCode::R)
-        gameInputHandler->handleRedo();
-    else if (e.key() == KeyCode::E)
-        gameInputHandler->handleRestart();
-    else if (e.key() == KeyCode::N)
-        gameInputHandler->handleNewGame();
-    else if (e.key() == KeyCode::S)
-        m_uiRenderer.toggleStatsWindow();
-    else if (e.key() == KeyCode::D)
-        m_uiRenderer.toggleDebugWindow();
-    else if (e.key() == KeyCode::P)
-        gameInputHandler->handlePause();
-    else if (e.key() == KeyCode::C)
+    switch (keyCode)
     {
-        m_vulkanRenderer.reloadShaders();
-    }
-    else if (e.key() == KeyCode::G)
-    {
-        if (dynamic_cast<Freecell*>(gameInputHandler) != nullptr)
+        case KeyCode::U:
         {
-            gameInputHandler = &m_scoundrel;
-            gameHandler = &m_scoundrel;
+            Event e{ .type = Event::Type::Undo };
+            EventHolder::eventList.push_back(e);
+            break;
         }
-        else
+        case KeyCode::R:
         {
-            gameInputHandler = &m_freecell;
-            gameHandler = &m_freecell;
+            Event e{ .type = Event::Type::Redo };
+            EventHolder::eventList.push_back(e);
+            break;
         }
-        gameInputHandler->handleNewGame();
+        case KeyCode::E:
+        {
+            Event e{ .type = Event::Type::Restart };
+            EventHolder::eventList.push_back(e);
+            break;
+        }
+        case KeyCode::N:
+        {
+            Event e{ .type = Event::Type::NewGame };
+            EventHolder::eventList.push_back(e);
+            break;
+        }
+        case KeyCode::P:
+        {
+            Event e{ .type = Event::Type::Pause };
+            EventHolder::eventList.push_back(e);
+            break;
+        }
+        case KeyCode::S:
+            m_uiRenderer.toggleStatsWindow();
+            break;
+        case KeyCode::D:
+            m_uiRenderer.toggleDebugWindow();
+            break;
+        case KeyCode::C:
+            m_vulkanRenderer.reloadShaders();
+            break;
+        case KeyCode::G:
+            if (dynamic_cast<Freecell*>(gameInputHandler) != nullptr)
+            {
+                gameInputHandler = &m_scoundrel;
+                gameHandler = &m_scoundrel;
+            }
+            else
+            {
+                gameInputHandler = &m_freecell;
+                gameHandler = &m_freecell;
+            }
+            gameInputHandler->handleNewGame();
+            break;
+        default:
     }
 }
 
-auto Solitaire::onGameWin(const GameWinEvent&) -> void
+auto Solitaire::onGameWin() -> void
 {
     // TODO: Update particle position
     m_ps.push_back(ParticleSystem());
@@ -206,39 +218,3 @@ auto Solitaire::onGameWin(const GameWinEvent&) -> void
     m_uiRenderer.showWonWindow();
 }
 
-auto Solitaire::onUiGameEvent(const UiGameEvent& e) -> void
-{
-    switch (e.event())
-    {
-        case Event::GameEvent::NewGame:
-            gameInputHandler->handleNewGame();
-            break;
-        case Event::GameEvent::Restart:
-            gameInputHandler->handleRestart();
-            break;
-        case Event::GameEvent::Undo:
-            gameInputHandler->handleUndo();
-            break;
-        case Event::GameEvent::Redo:
-            gameInputHandler->handleRedo();
-            break;
-    }
-}
-
-auto Solitaire::onUiRecompileShaderEvent(const UiRecompileShaderEvent&) -> void
-{
-    m_vulkanRenderer.reloadShaders();
-}
-
-auto Solitaire::onUiPrintCardEvent(const UiPrintCardEvent&) -> void
-{
-    gameInputHandler->handlePrintCards();
-}
-
-auto Solitaire::onUiRestartParticlesEvent(const UiRestartParticlesEvent&) -> void
-{
-    for (ParticleSystem& ps : m_ps)
-    {
-        ps.start();
-    }
-}
