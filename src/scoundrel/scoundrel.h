@@ -1,23 +1,21 @@
 #pragma once
 
-#include "../iinput_handler.h"
-#include "../game_common/igame_handler.h"
 #include "scoundrel_boardmanager.h"
 #include "../animation/animation_engine.h"
 
-class Scoundrel : public IInputHandler, public IGameHandler
+class Scoundrel
 {
 public:
     auto init(AnimationEngine* engine) -> void;
-    auto update() -> void override;
+    auto update() -> void;
 
     auto handleClick(double xpos, double ypos, bool isDragging,
-            bool isDragStart) -> void override;
-    auto handleDoubleClick(double xpos, double ypos) -> void override;
-    auto handleNewGame() -> void override;
+            bool isDragStart) -> void;
+    auto handleDoubleClick(double xpos, double ypos) -> void;
+    auto handleNewGame() -> void;
 
-    auto cards() -> std::span<CardEntity*> override;
-    auto cardBgs() -> std::span<CardBg> override;
+    auto cards() -> std::span<CardEntity*>;
+    auto cardBgs() -> std::span<CardBg>;
 
 private:
     auto executeMove(CardClickedScoundrel& selected,

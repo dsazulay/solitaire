@@ -57,8 +57,7 @@ auto Solitaire::init() -> void
     m_freecell.init(&m_animationEngine, &m_eventQueue);
     m_scoundrel.init(&m_animationEngine);
     m_uiRenderer.setPlayerAndMatchData(m_freecell.playerData(), m_freecell.matchData());
-    gameInputHandler = &m_freecell;
-    gameHandler = &m_freecell;
+    m_activeGame = &m_freecell;
 
     // VSync not working on macos ventura
     //glfwSwapInterval(1); // Enable vsync
@@ -101,7 +100,7 @@ auto Solitaire::mainLoop() -> void
         processEvents();
         Timer::update();
 
-        gameHandler->update();
+        visitGame([](auto* g) { g->update(); });
         processEvents();
         m_animationEngine.update();
         for (ParticleSystem& p : m_ps)
@@ -112,8 +111,8 @@ auto Solitaire::mainLoop() -> void
         m_uiRenderer.render();
         processEvents();
         m_vulkanRenderer.render(
-            gameHandler->cards(),
-            gameHandler->cardBgs(),
+            visitGame([](auto* g) { return g->cards(); }),
+            visitGame([](auto* g) { return g->cardBgs(); }),
             m_ps,
             RenderMode::Shaded
             //(RenderMode) m_uiRenderer->renderMode());
@@ -144,16 +143,46 @@ auto Solitaire::processEvents() -> void
     while (auto event = m_eventQueue.pop())
     {
         std::visit(Overloaded{
-            [this](const KeyPressEvent& e)         { onKeyboardPress(e.key); },
-            [this](const DragStartEvent& e)        { gameInputHandler->handleClick(e.x, e.y, true, true); },
-            [this](const DragEndEvent& e)          { gameInputHandler->handleClick(e.x, e.y, true, false); },
-            [this](const DoubleClickEvent& e)      { gameInputHandler->handleDoubleClick(e.x, e.y); },
-            [this](const NewGameEvent&)            { gameInputHandler->handleNewGame(); },
-            [this](const RestartEvent&)            { gameInputHandler->handleRestart(); },
-            [this](const PauseEvent&)              { gameInputHandler->handlePause(); },
-            [this](const UndoEvent&)               { gameInputHandler->handleUndo(); },
-            [this](const RedoEvent&)               { gameInputHandler->handleRedo(); },
-            [this](const PrintCardsEvent&)         { gameInputHandler->handlePrintCards(); },
+            [this](const KeyPressEvent& e)    { onKeyboardPress(e.key); },
+            [this](const DragStartEvent& e)   { visitGame([&](auto* g) { g->handleClick(e.x, e.y, true, true); }); },
+            [this](const DragEndEvent& e)     { visitGame([&](auto* g) { g->handleClick(e.x, e.y, true, false); }); },
+            [this](const DoubleClickEvent& e) { visitGame([&](auto* g) { g->handleDoubleClick(e.x, e.y); }); },
+            [this](const NewGameEvent&)       { visitGame([](auto* g) { g->handleNewGame(); }); },
+            [this](const RestartEvent&)
+            {
+                visitGame([](auto* g)
+                {
+                    if constexpr (requires { g->handleRestart(); }) g->handleRestart();
+                });
+            },
+            [this](const PauseEvent&)
+            {
+                visitGame([](auto* g)
+                {
+                    if constexpr (requires { g->handlePause(); }) g->handlePause();
+                });
+            },
+            [this](const UndoEvent&)
+            {
+                visitGame([](auto* g)
+                {
+                    if constexpr (requires { g->handleUndo(); }) g->handleUndo();
+                });
+            },
+            [this](const RedoEvent&)
+            {
+                visitGame([](auto* g)
+                {
+                    if constexpr (requires { g->handleRedo(); }) g->handleRedo();
+                });
+            },
+            [this](const PrintCardsEvent&)
+            {
+                visitGame([](auto* g)
+                {
+                    if constexpr (requires { g->handlePrintCards(); }) g->handlePrintCards();
+                });
+            },
             [this](const GameWinEvent&)            { onGameWin(); },
             [this](const RecompileShadersEvent&)   { m_vulkanRenderer.reloadShaders(); },
             [this](const RestartParticlesEvent&)
@@ -172,19 +201,31 @@ auto Solitaire::onKeyboardPress(KeyCode keyCode) -> void
     switch (keyCode)
     {
         case KeyCode::U:
-            gameInputHandler->handleUndo();
+            visitGame([](auto* g)
+            {
+                if constexpr (requires { g->handleUndo(); }) g->handleUndo();
+            });
             break;
         case KeyCode::R:
-            gameInputHandler->handleRedo();
+            visitGame([](auto* g)
+            {
+                if constexpr (requires { g->handleRedo(); }) g->handleRedo();
+            });
             break;
         case KeyCode::E:
-            gameInputHandler->handleRestart();
+            visitGame([](auto* g)
+            {
+                if constexpr (requires { g->handleRestart(); }) g->handleRestart();
+            });
             break;
         case KeyCode::N:
-            gameInputHandler->handleNewGame();
+            visitGame([](auto* g) { g->handleNewGame(); });
             break;
         case KeyCode::P:
-            gameInputHandler->handlePause();
+            visitGame([](auto* g)
+            {
+                if constexpr (requires { g->handlePause(); }) g->handlePause();
+            });
             break;
         case KeyCode::S:
             m_uiRenderer.toggleStatsWindow();
@@ -196,18 +237,16 @@ auto Solitaire::onKeyboardPress(KeyCode keyCode) -> void
             m_vulkanRenderer.reloadShaders();
             break;
         case KeyCode::G:
-            if (dynamic_cast<Freecell*>(gameInputHandler) != nullptr)
+            if (std::holds_alternative<Freecell*>(m_activeGame))
             {
-                gameInputHandler = &m_scoundrel;
-                gameHandler = &m_scoundrel;
+                m_activeGame = &m_scoundrel;
             }
             else
             {
-                gameInputHandler = &m_freecell;
-                gameHandler = &m_freecell;
+                m_activeGame = &m_freecell;
             }
             m_eventQueue.clear();
-            gameInputHandler->handleNewGame();
+            visitGame([](auto* g) { g->handleNewGame(); });
             break;
         default:
     }

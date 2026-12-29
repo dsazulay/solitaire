@@ -6,8 +6,6 @@
 
 #include "../history.h"
 #include "../card.h"
-#include "../game_common/igame_handler.h"
-#include "../iinput_handler.h"
 #include "../animation/animation_engine.h"
 #include "freecell_boardmanager.h"
 #include "freecell_gamelogic.h"
@@ -30,26 +28,26 @@ struct Move
 
 class EventQueue;
 
-class Freecell : public IInputHandler, public IGameHandler
+class Freecell
 {
     using IsLegalMoveFunc = bool(FreecellGameLogic::*)(CardEntity* card, const CardStack& stack);
 public:
     Freecell();
     auto  init(AnimationEngine* engine, EventQueue* eventQueue) -> void;
-    auto  update() -> void override;
+    auto  update() -> void;
 
     auto handleClick(double xPos, double yPos, bool isDragging,
-            bool isDragStart) -> void override;
-    auto handleDoubleClick(double xpos, double ypos) -> void override;
-    auto handleUndo() -> void override;
-    auto handleRedo() -> void override;
-    auto handleRestart() -> void override;
-    auto handleNewGame() -> void override;
-    auto handlePause() -> void override;
-    auto handlePrintCards() -> void override;
+            bool isDragStart) -> void;
+    auto handleDoubleClick(double xpos, double ypos) -> void;
+    auto handleUndo() -> void;
+    auto handleRedo() -> void;
+    auto handleRestart() -> void;
+    auto handleNewGame() -> void;
+    auto handlePause() -> void;
+    auto handlePrintCards() -> void;
 
-    auto cards() -> std::span<CardEntity*> override;
-    auto cardBgs() -> std::span<CardBg> override;
+    auto cards() -> std::span<CardEntity*>;
+    auto cardBgs() -> std::span<CardBg>;
 
     auto playerData() -> PlayerData*;
     auto matchData() -> MatchData*;

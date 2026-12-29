@@ -8,11 +8,29 @@
 #include "graphics/vulkan_renderer.h"
 #include "ui_renderer.h"
 #include "animation/animation_engine.h"
-#include "game_common/igame_handler.h"
 #include "freecell/freecell.h"
 #include "scoundrel/scoundrel.h"
 
+#include <concepts>
 #include <string>
+#include <utility>
+#include <variant>
+
+template<typename T>
+concept CardGame = requires(T& g, double x, double y, bool b)
+{
+    { g.update() } -> std::same_as<void>;
+    { g.cards() } -> std::same_as<std::span<CardEntity*>>;
+    { g.cardBgs() } -> std::same_as<std::span<CardBg>>;
+    { g.handleClick(x, y, b, b) } -> std::same_as<void>;
+    { g.handleDoubleClick(x, y) } -> std::same_as<void>;
+    { g.handleNewGame() } -> std::same_as<void>;
+};
+
+static_assert(CardGame<Freecell>);
+static_assert(CardGame<Scoundrel>);
+
+using ActiveGame = std::variant<Freecell*, Scoundrel*>;
 
 struct AppConfig
 {
@@ -37,6 +55,12 @@ private:
     auto onKeyboardPress(KeyCode e) -> void;
     auto onGameWin() -> void;
 
+    template<typename Fn>
+    auto visitGame(Fn&& fn) -> decltype(auto)
+    {
+        return std::visit(std::forward<Fn>(fn), m_activeGame);
+    }
+
     auto sleepToTargetFps(
             std::chrono::time_point<std::chrono::steady_clock> startTime,
             std::chrono::duration<double, std::milli> frameTime
@@ -52,8 +76,7 @@ private:
     Freecell m_freecell;
     Scoundrel m_scoundrel;
 
-    IInputHandler* gameInputHandler;
-    IGameHandler* gameHandler;
+    ActiveGame m_activeGame{ &m_freecell };
 
     std::vector<ParticleSystem> m_ps;
 };
