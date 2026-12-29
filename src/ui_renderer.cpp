@@ -7,7 +7,7 @@
 #include "timer.h"
 #include "event.h"
 #include "base/logger.h"
-#include <fmt/format.h>
+#include <format>
 
 static inline auto chk(VkResult result) -> void
 {
@@ -183,7 +183,7 @@ auto UiRenderer::renderTopBar() -> void
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - 110) * 0.5);
         if (ImGui::Button("Games", ImVec2{110, 28}))
         {
-            fmt::print("No support for different games yet!\n");
+            logger::logWarning("No support for different games yet!");
         }
 
         ImGui::TableNextColumn();
@@ -344,7 +344,7 @@ auto UiRenderer::renderTimeWindow() -> void
     ImGui::SetNextWindowSize(ImVec2(110, 30));
 
     ImGui::Begin("Time", &isOpen, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
-    auto text = fmt::format("TIME: {0:0{1}}:{2:0{3}}", (int)m_matchData->currentTime / 60, 2, (int)m_matchData->currentTime % 60, 2);
+    auto text = std::format("TIME: {0:0{1}}:{2:0{3}}", (int)m_matchData->currentTime / 60, 2, (int)m_matchData->currentTime % 60, 2);
     ImGui::SetCursorPosX((ImGui::GetWindowWidth() - ImGui::CalcTextSize(text.c_str()).x) * 0.5f);
     ImGui::Text("%s", text.c_str());
     ImGui::End();

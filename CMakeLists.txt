@@ -60,16 +60,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glm)
 
-# fmt 
-FetchContent_Declare(
-    fmt
-    GIT_REPOSITORY https://github.com/fmtlib/fmt.git
-    GIT_TAG 12.1.0
-    GIT_SHALLOW TRUE
-    FIND_PACKAGE_ARGS
-)
-FetchContent_MakeAvailable(fmt)
-
 # ktx
 set(KTX_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external/ktx)
 set(KTX_SOURCES
@@ -138,7 +128,7 @@ target_compile_definitions(Solitaire PRIVATE $<$<CONFIG:Debug>:DEBUG>)
 
 # Finish Dependencies
 
-target_link_libraries(Solitaire glm fmt imgui stb_image
+target_link_libraries(Solitaire glm imgui stb_image
     tiny_obj_loader doctest ktx ${Slang_LIBRARY})
 
 # =============================================================

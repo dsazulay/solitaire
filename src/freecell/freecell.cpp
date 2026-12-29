@@ -2,7 +2,7 @@
 
 #include "../event.h"
 #include "../base/logger.h"
-#include <fmt/base.h>
+#include <print>
 
 Freecell::Freecell()
 {
@@ -299,9 +299,9 @@ auto Freecell::handlePrintCards() -> void
         {
             c->print();
         }
-        fmt::print("\n");
+        std::println();
     }
-    fmt::print("\n");
+    std::println();
 }
 
 auto Freecell::cards() -> std::span<CardEntity*>
