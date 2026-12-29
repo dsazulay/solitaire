@@ -6,13 +6,14 @@
 
 #include "timer.h"
 #include "event.h"
-#include "utils/log.h"
+#include "base/logger.h"
+#include <fmt/format.h>
 
 static inline auto chk(VkResult result) -> void
 {
     if (result != VK_SUCCESS)
     {
-        LOG_ERROR("Vulkan call returned an error ({})", (int)result);
+        logger::logError("Vulkan call returned an error ({})", (int)result);
         // TODO: return error
     }
 }

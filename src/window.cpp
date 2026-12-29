@@ -2,7 +2,7 @@
 
 #include "event.h"
 #include "keycodes.h"
-#include "utils/log.h"
+#include "base/logger.h"
 
 constexpr f32 DOUBLE_CLICK_MIN_TIME = 0.05f;
 constexpr f32 DOUBLE_CLICK_MAX_TIME = 0.2f;
@@ -27,7 +27,7 @@ auto Window::createWindow(i32 width, i32 height, const char* name) -> void
     m_glfwWindow = glfwCreateWindow(width, height, name, nullptr, nullptr);
     if (m_glfwWindow == nullptr)
     {
-        LOG_ERROR("Failed to create GLFW window");
+        logger::logError("Failed to create GLFW window");
         return;
     }
     glfwMakeContextCurrent(m_glfwWindow);

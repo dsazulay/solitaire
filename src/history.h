@@ -3,7 +3,7 @@
 #include <concepts>
 #include <stack>
 
-#include "utils/log.h"
+#include "base/logger.h"
 
 template<class T>
 concept Swappable = requires(T a)
@@ -26,7 +26,7 @@ public:
     {
         if (m_undoStack.empty())
         {
-            LOG_WARN("No moves to undo");
+            logger::logWarning("No moves to undo");
             return;
         }
 
@@ -41,7 +41,7 @@ public:
     {
         if (m_redoStack.empty())
         {
-            LOG_WARN("No moves to redo");
+            logger::logWarning("No moves to redo");
             return;
         }
 

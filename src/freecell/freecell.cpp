@@ -1,7 +1,8 @@
 #include "freecell.h"
 
 #include "../event.h"
-#include "../utils/log.h"
+#include "../base/logger.h"
+#include <fmt/base.h>
 
 Freecell::Freecell()
 {
@@ -60,7 +61,7 @@ auto Freecell::handleClick(double xPos, double yPos, bool isDraging, bool isDrag
 
     if (animationEngine->getMovingAnimationQuantity() > 0)
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
     auto cardClicked = m_boardManager.getStackAndPos(xPos, yPos);
@@ -81,7 +82,7 @@ auto Freecell::handleClick(double xPos, double yPos, bool isDraging, bool isDrag
         int stackSize = static_cast<int>(cardClicked->stack->size());
         if (stackSize == 0)
         {
-            LOG_INFO("Cannot select empty stack");
+            logger::logInfo("Cannot select empty stack");
             return;
         }
 
@@ -90,7 +91,7 @@ auto Freecell::handleClick(double xPos, double yPos, bool isDraging, bool isDrag
             if (!m_gameLogic.checkSequence(*cardClicked->stack,
                         cardClicked->index))
             {
-                LOG_INFO("Cannot selected unsorted middle card");
+                logger::logInfo("Cannot selected unsorted middle card");
                 return;
             }
         }
@@ -130,7 +131,7 @@ auto Freecell::handleDoubleClick(double xPos, double yPos) -> void
     }
     if (animationEngine->isAnyAnimationPlaying())
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
     auto cardClicked = m_boardManager.getStackAndPos(xPos, yPos);
@@ -139,13 +140,13 @@ auto Freecell::handleDoubleClick(double xPos, double yPos) -> void
 
     if (cardClicked->area == FreecellArea::Foundations)
     {
-        LOG_WARN("No action for double click on foundations");
+        logger::logWarning("No action for double click on foundations");
         return;
     }
 
     if (static_cast<int>(cardClicked->stack->size()) == 0)
     {
-        LOG_WARN("No action for double click an empty stack");
+        logger::logWarning("No action for double click an empty stack");
         return;
     }
 
@@ -157,7 +158,7 @@ auto Freecell::handleDoubleClick(double xPos, double yPos) -> void
 
     if (cardClicked->index < static_cast<int>(cardClicked->stack->size()) - 1)
     {
-        LOG_WARN("No action for double click on a middle card of a table stack");
+        logger::logWarning("No action for double click on a middle card of a table stack");
         return;
     }
 
@@ -175,12 +176,12 @@ auto Freecell::handleUndo() -> void
     }
     if (animationEngine->isAnyAnimationPlaying())
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
     if (m_history.isUndoStackEmpty())
     {
-        LOG_WARN("No moves to undo");
+        logger::logWarning("No moves to undo");
         return;
     }
     Move move = m_history.getTopUndoMove();
@@ -203,12 +204,12 @@ auto Freecell::handleRedo() -> void
     }
     if (animationEngine->isAnyAnimationPlaying())
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
     if (m_history.isRedoStackEmpty())
     {
-        LOG_WARN("No moves to redo");
+        logger::logWarning("No moves to redo");
         return;
     }
     Move move = m_history.getTopRedoMove();
@@ -227,7 +228,7 @@ auto Freecell::handleRestart() -> void
 {
     if (animationEngine->isAnyAnimationPlaying())
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
     m_boardManager.emptyTable();
@@ -246,7 +247,7 @@ auto Freecell::handleNewGame() -> void
 {
     if (animationEngine->isAnyAnimationPlaying())
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
     m_boardManager.emptyTable();
@@ -270,7 +271,7 @@ auto Freecell::handlePause() -> void
 
     if (animationEngine->isAnyAnimationPlaying())
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
 
@@ -369,7 +370,7 @@ auto Freecell::handleClick(CardStack& stack, glm::vec2 dstPos,
 
     if (!(&m_gameLogic->*isLegalMove)(card, stack))
     {
-        LOG_INFO("Invalid move");
+        logger::logInfo("Invalid move");
 
         if (glm::vec2(card->transform.pos()) == cardSelected.selectionPos)
         {
@@ -397,7 +398,7 @@ auto Freecell::handleClick(CardStack& stack, glm::vec2 dstPos,
 
         if (m_gameLogic.checkWin())
         {
-            LOG_INFO("You Won!");
+            logger::logInfo("You Won!");
             m_currentState = GameState::WinAnimation;
         }
     });
@@ -466,7 +467,7 @@ auto Freecell::tryMoveFromTo(CardStack& src, std::span<CardStack> dst, std::span
 
                 if (m_gameLogic.checkWin())
                 {
-                    LOG_INFO("You Won!");
+                    logger::logInfo("You Won!");
                     m_currentState = GameState::WinAnimation;
                 }
             });
@@ -476,7 +477,7 @@ auto Freecell::tryMoveFromTo(CardStack& src, std::span<CardStack> dst, std::span
         }
     }
 
-    LOG_INFO("No valid move for open cells or foundations");
+    logger::logInfo("No valid move for open cells or foundations");
 
     m_boardManager.deselectCard();
     animationEngine->stopDraggingAnimation();

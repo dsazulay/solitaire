@@ -1,4 +1,5 @@
 #include "scoundrel.h"
+#include "../base/logger.h"
 #include "scoundrel_boardmanager.h"
 
 constexpr const int MAX_LIFE = 20;
@@ -41,7 +42,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
 
     if (animationEngine->getMovingAnimationQuantity() > 0)
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
 
@@ -63,7 +64,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
         int stackSize = static_cast<int>(cardClicked.stack->size());
         if (stackSize == 0)
         {
-            LOG_INFO("Cannot select empty stack");
+            logger::logInfo("Cannot select empty stack");
             return;
         }
 
@@ -71,7 +72,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
         {
             if (m_boardManager.getNumberOfAvailableCards() > 1)
             {
-                LOG_INFO("You need to have cleared at least 3 cards");
+                logger::logInfo("You need to have cleared at least 3 cards");
                 return;
             }
             m_boardManager.clearTableForNextFloor();
@@ -83,7 +84,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
 
         if (cardClicked.area != ScoundrelArea::Room)
         {
-            LOG_INFO("Cannot select this");
+            logger::logInfo("Cannot select this");
             return;
         }
 
@@ -97,7 +98,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
     auto cardSelected = m_boardManager.getCardSelected().value();
     if (cardClicked.area == ScoundrelArea::Room)
     {
-        LOG_INFO("Nothing to do");
+        logger::logInfo("Nothing to do");
         moveBackAndDeselectCard();
         return;
     }
@@ -105,36 +106,36 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
     {
         if (cardSelected.stack->back()->card.suit != 0)
         {
-            LOG_INFO("Can only move hearts cards to potion slot");
+            logger::logInfo("Can only move hearts cards to potion slot");
             moveBackAndDeselectCard();
             return;
         }
         if (cardClicked.stack->size() > 0)
         {
-            LOG_INFO("Your life won't change");
+            logger::logInfo("Your life won't change");
             m_life -= cardSelected.stack->back()->card.number + 1;
         }
         m_life = glm::min(MAX_LIFE,
                           m_life + cardSelected.stack->back()->card.number + 1);
         executeMove(cardSelected, cardClicked);
-        LOG_INFO("{}", m_life);
+        logger::logInfo("{}", m_life);
         return;
     }
     if (cardClicked.area == ScoundrelArea::Hands)
     {
         if (cardSelected.stack->back()->card.suit % 2 == 0)
         {
-            LOG_INFO("can only fight mosters");
+            logger::logInfo("can only fight mosters");
             moveBackAndDeselectCard();
             return;
         }
         m_life -= cardSelected.stack->back()->card.number + 1;
         executeMove(cardSelected, cardClicked);
-        LOG_INFO("{}", m_life);
+        logger::logInfo("{}", m_life);
         if (m_life <= 0)
         {
             m_currentState = GameState::Won;
-            LOG_INFO("You died!");
+            logger::logInfo("You died!");
         }
         return;
     }
@@ -143,7 +144,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
         int suit = cardSelected.stack->back()->card.suit;
         if (suit == 0)
         {
-            LOG_INFO("can't use here");
+            logger::logInfo("can't use here");
             moveBackAndDeselectCard();
             return;
         }
@@ -151,7 +152,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
         {
             if (cardClicked.stack->size() != 0)
             {
-                LOG_INFO("Cannot have more than one weapon");
+                logger::logInfo("Cannot have more than one weapon");
                 moveBackAndDeselectCard();
                 return;
             }
@@ -160,7 +161,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
         }
         if (cardClicked.stack->size() == 0)
         {
-            LOG_INFO("you need a weapon");
+            logger::logInfo("you need a weapon");
             moveBackAndDeselectCard();
             return;
         }
@@ -170,7 +171,7 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
         int monsterPower = cardSelected.stack->back()->card.number;
         if (weaponStack.size() > 1 && monsterPower > lastMonsterPower)
         {
-            LOG_INFO("can't fight stronger mosters than the last one");
+            logger::logInfo("can't fight stronger mosters than the last one");
             moveBackAndDeselectCard();
             return;
         }
@@ -178,11 +179,11 @@ auto Scoundrel::handleClick(double xpos, double ypos, bool isDragging,
         int weaponValue = weaponStack[0]->card.number;
         m_life += glm::min(0, weaponValue - monsterPower);
         executeMove(cardSelected, cardClicked);
-        LOG_INFO("{}", m_life);
+        logger::logInfo("{}", m_life);
         if (m_life <= 0)
         {
             m_currentState = GameState::Won;
-            LOG_INFO("You died!");
+            logger::logInfo("You died!");
         }
     }
 }
@@ -191,7 +192,7 @@ auto Scoundrel::handleDoubleClick(double xpos, double ypos) -> void
 {
     if (animationEngine->getMovingAnimationQuantity() > 0)
     {
-        LOG_WARN("Can't input while card is moving!");
+        logger::logWarning("Can't input while card is moving!");
         return;
     }
 
@@ -209,7 +210,7 @@ auto Scoundrel::handleDoubleClick(double xpos, double ypos) -> void
             m_runnedLastRoom = true;
             return;
         }
-        LOG_INFO("Can only run when all 4 rooms are available");
+        logger::logInfo("Can only run when all 4 rooms are available");
         return;
     }
 

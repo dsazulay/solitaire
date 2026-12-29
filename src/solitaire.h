@@ -17,7 +17,7 @@
 #include <variant>
 
 template<typename T>
-concept CardGame = requires(T& g, double x, double y, bool b)
+concept CardGame = requires(T& g, f64 x, f64 y, bool b)
 {
     { g.update() } -> std::same_as<void>;
     { g.cards() } -> std::same_as<std::span<CardEntity*>>;

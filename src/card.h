@@ -3,7 +3,7 @@
 #include <vector>
 #include <string_view>
 #include "components.h"
-#include "utils/log.h"
+#include "base/logger.h"
 
 struct CardEntity
 {
@@ -40,7 +40,7 @@ struct CardEntity
             break;
         }
         const glm::vec3& pos = transform.pos();
-        LOG_INFO("{} of {} - (x: {}, y: {}, z: {})", card.number + 1,
+        logger::logInfo("{} of {} - (x: {}, y: {}, z: {})", card.number + 1,
                 suit_name, pos.x, pos.y, pos.z);
     }
 };

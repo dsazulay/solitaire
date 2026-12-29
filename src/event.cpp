@@ -1,12 +1,12 @@
 #include "event.h"
 
-#include "utils/log.h"
+#include "base/logger.h"
 
 auto EventQueue::push(const Event& event) -> void
 {
     if (m_queue.full())
     {
-        LOG_WARN("Event queue is full (capacity {}), overwriting oldest event", Capacity);
+        logger::logWarning("Event queue is full (capacity {}), overwriting oldest event", Capacity);
     }
 
     m_queue.push_back(event);

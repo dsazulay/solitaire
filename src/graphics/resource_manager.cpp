@@ -1,6 +1,6 @@
 #include "resource_manager.h"
 
-#include "../utils/log.h"
+#include "../base/logger.h"
 
 #include <slang/slang.h>
 #define STB_IMAGE_IMPLEMENTATION
@@ -58,7 +58,7 @@ auto ResourceManager::loadShader(const char* shaderFile, std::string name) -> Sh
     {
         initShaderCompiler();
         initialized = true;
-        LOG_INFO("Init slang session");
+        logger::logInfo("Init slang session");
     }
 
     Slang::ComPtr<slang::ISession> session;
@@ -72,7 +72,7 @@ auto ResourceManager::loadShader(const char* shaderFile, std::string name) -> Sh
 
     if (diagnostics)
     {
-        LOG_ERROR("Slang diagnostics: {}", (char*)diagnostics->getBufferPointer());
+        logger::logError("Slang diagnostics: {}", (char*)diagnostics->getBufferPointer());
     }
 
     Slang::ComPtr<ISlangBlob> spirv;
@@ -97,7 +97,7 @@ auto ResourceManager::recompileShaders() -> void
         {
             loadShader(shader.filePath.c_str(), name);
             shader.reloaded = true;
-            LOG_INFO("{} shader recompiled", name);
+            logger::logInfo("{} shader recompiled", name);
         }
     }
 }
@@ -119,7 +119,7 @@ auto ResourceManager::loadTexture(const char* textureFile, std::string name) -> 
         KTX_error_code ret = ktxTexture_GetImageOffset(ktxTex, j, 0, 0, &mipOffset);
         if (ret != KTX_SUCCESS)
         {
-            LOG_ERROR("Error when querying mip offset");
+            logger::logError("Error when querying mip offset");
         }
         texture.mipOffset.push_back(mipOffset);
     }

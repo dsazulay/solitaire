@@ -1,6 +1,6 @@
 #include "vulkan_engine.h"
 
-#include "../utils/log.h"
+#include "../base/logger.h"
 
 #define VOLK_IMPLEMENTATION
 #include <vulkan/vulkan.h>
@@ -20,7 +20,7 @@ static inline auto chk(VkResult result) -> void
 {
     if (result != VK_SUCCESS)
     {
-        LOG_ERROR("Vulkan call returned an error ({})", (int)result);
+        logger::logError("Vulkan call returned an error ({})", (int)result);
         // TODO: return error
     }
 }
@@ -34,7 +34,7 @@ static inline void chkSwapchain(VkResult result)
             updateSwapchain = true;
             return;
         }
-        LOG_ERROR("Vulkan call returned an error ({})", (int)result);
+        logger::logError("Vulkan call returned an error ({})", (int)result);
         // TODO: return error
     }
 }
@@ -68,7 +68,7 @@ auto VulkanEngine::init(u32 extensionsCount, const char** requiredExtensions) ->
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2
     };
     vkGetPhysicalDeviceProperties2(devices[deviceIndex], &deviceProperties);
-    LOG_INFO("Selected device: {}", deviceProperties.properties.deviceName);
+    logger::logInfo("Selected device: {}", deviceProperties.properties.deviceName);
     m_physicalDevice = devices[deviceIndex];
 
     // Find a queue family for graphics
