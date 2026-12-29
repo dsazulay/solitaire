@@ -1,14 +1,16 @@
 #include "window.h"
 
 #include "event.h"
+#include "keycodes.h"
 #include "utils/log.h"
 
 constexpr f32 DOUBLE_CLICK_MIN_TIME = 0.05f;
 constexpr f32 DOUBLE_CLICK_MAX_TIME = 0.2f;
 glm::vec2 Window::mousePos{};
 
-auto Window::init() -> void
+auto Window::init(EventQueue* eventQueue) -> void
 {
+    m_eventQueue = eventQueue;
     glfwInit();
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
@@ -95,22 +97,16 @@ auto Window::mouseButtonCallback(i32 button, i32 action) -> void
     //if (io.WantCaptureMouse)
     //    return;
 
-    Event e;
-    e.floatValue = (f32) mousePos.x;
-    e.floatValue2 = (f32) mousePos.y;
-
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
     {
         m_dragStartTime = (f32) glfwGetTime();
 
-        e.type = Event::Type::DragStart;
-        EventHolder::eventList.push_back(e);
+        m_eventQueue->push(DragStartEvent{ mousePos.x, mousePos.y });
     }
 
     else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
     {
-        e.type = Event::Type::DragEnd;
-        EventHolder::eventList.push_back(e);
+        m_eventQueue->push(DragEndEvent{ mousePos.x, mousePos.y });
 
         auto clickTime = (f32) glfwGetTime();
         float timeDiff = clickTime - m_lastClickTime;
@@ -118,8 +114,7 @@ auto Window::mouseButtonCallback(i32 button, i32 action) -> void
 
         if (timeDiff > DOUBLE_CLICK_MIN_TIME && timeDiff < DOUBLE_CLICK_MAX_TIME)
         {
-            e.type = Event::Type::DoubleClick;
-            EventHolder::eventList.push_back(e);
+            m_eventQueue->push(DoubleClickEvent{ mousePos.x, mousePos.y });
             return;
         }
 
@@ -157,10 +152,8 @@ auto Window::keyboardCallback(GLFWwindow* window, i32 key, i32, i32 action, i32)
 
     else if (action == GLFW_PRESS)
     {
-        Event e;
-        e.type = Event::Type::Keypress;
-        e.value = key;
-        EventHolder::eventList.push_back(e);
+        Window* w = static_cast<Window*>(glfwGetWindowUserPointer(window));
+        w->m_eventQueue->push(KeyPressEvent{ static_cast<KeyCode>(key) });
     }
 }
 

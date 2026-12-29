@@ -31,7 +31,7 @@ auto Solitaire::init() -> void
 
     Random::init();
 
-    m_window.init();
+    m_window.init(&m_eventQueue);
     m_window.createWindow(
         m_appConfig.windowWidth,
         m_appConfig.windowHeight,
@@ -51,10 +51,10 @@ auto Solitaire::init() -> void
 
     m_vulkanRenderer.init(&m_vulkanEngine);
 
-    m_uiRenderer.init(&m_window, m_vulkanEngine.getVulkanPointers());
+    m_uiRenderer.init(&m_window, m_vulkanEngine.getVulkanPointers(), &m_eventQueue);
 
     // Game init
-    m_freecell.init(&m_animationEngine);
+    m_freecell.init(&m_animationEngine, &m_eventQueue);
     m_scoundrel.init(&m_animationEngine);
     m_uiRenderer.setPlayerAndMatchData(m_freecell.playerData(), m_freecell.matchData());
     gameInputHandler = &m_freecell;
@@ -90,6 +90,7 @@ auto Solitaire::mainLoop() -> void
 
             Timer::halt();
             m_window.pollEvents();
+            m_eventQueue.clear();
 
             std::this_thread::sleep_until(targetFps);
 
@@ -97,37 +98,19 @@ auto Solitaire::mainLoop() -> void
         }
 
         m_window.pollEvents();
+        processEvents();
         Timer::update();
 
         gameHandler->update();
+        processEvents();
         m_animationEngine.update();
         for (ParticleSystem& p : m_ps)
         {
             p.update();
         }
 
-        if (EventHolder::eventList.size() > 0)
-        {
-            Event e = EventHolder::eventList.pop().value();
-            switch (e.type)
-            {
-                case Event::Type::Keypress:
-                    onKeyboardPress((KeyCode) e.value);
-                    break;
-                case Event::Type::GameWin:
-                    onGameWin();
-                    break;
-                case Event::Type::RestartParticles:
-                    for (ParticleSystem& ps : m_ps)
-                    {
-                        ps.start();
-                    }
-                    break;
-                default:
-            }
-        }
-
         m_uiRenderer.render();
+        processEvents();
         m_vulkanRenderer.render(
             gameHandler->cards(),
             gameHandler->cardBgs(),
@@ -150,40 +133,59 @@ auto Solitaire::sleepToTargetFps(std::chrono::time_point<std::chrono::steady_clo
     } while (diff.count() <= frameTime.count());
 }
 
+namespace
+{
+    template<class... Ts>
+    struct Overloaded : Ts... { using Ts::operator()...; };
+}
+
+auto Solitaire::processEvents() -> void
+{
+    while (auto event = m_eventQueue.pop())
+    {
+        std::visit(Overloaded{
+            [this](const KeyPressEvent& e)         { onKeyboardPress(e.key); },
+            [this](const DragStartEvent& e)        { gameInputHandler->handleClick(e.x, e.y, true, true); },
+            [this](const DragEndEvent& e)          { gameInputHandler->handleClick(e.x, e.y, true, false); },
+            [this](const DoubleClickEvent& e)      { gameInputHandler->handleDoubleClick(e.x, e.y); },
+            [this](const NewGameEvent&)            { gameInputHandler->handleNewGame(); },
+            [this](const RestartEvent&)            { gameInputHandler->handleRestart(); },
+            [this](const PauseEvent&)              { gameInputHandler->handlePause(); },
+            [this](const UndoEvent&)               { gameInputHandler->handleUndo(); },
+            [this](const RedoEvent&)               { gameInputHandler->handleRedo(); },
+            [this](const PrintCardsEvent&)         { gameInputHandler->handlePrintCards(); },
+            [this](const GameWinEvent&)            { onGameWin(); },
+            [this](const RecompileShadersEvent&)   { m_vulkanRenderer.reloadShaders(); },
+            [this](const RestartParticlesEvent&)
+            {
+                for (ParticleSystem& ps : m_ps)
+                {
+                    ps.start();
+                }
+            },
+        }, *event);
+    }
+}
+
 auto Solitaire::onKeyboardPress(KeyCode keyCode) -> void
 {
     switch (keyCode)
     {
         case KeyCode::U:
-        {
-            Event e{ .type = Event::Type::Undo };
-            EventHolder::eventList.push_back(e);
+            gameInputHandler->handleUndo();
             break;
-        }
         case KeyCode::R:
-        {
-            Event e{ .type = Event::Type::Redo };
-            EventHolder::eventList.push_back(e);
+            gameInputHandler->handleRedo();
             break;
-        }
         case KeyCode::E:
-        {
-            Event e{ .type = Event::Type::Restart };
-            EventHolder::eventList.push_back(e);
+            gameInputHandler->handleRestart();
             break;
-        }
         case KeyCode::N:
-        {
-            Event e{ .type = Event::Type::NewGame };
-            EventHolder::eventList.push_back(e);
+            gameInputHandler->handleNewGame();
             break;
-        }
         case KeyCode::P:
-        {
-            Event e{ .type = Event::Type::Pause };
-            EventHolder::eventList.push_back(e);
+            gameInputHandler->handlePause();
             break;
-        }
         case KeyCode::S:
             m_uiRenderer.toggleStatsWindow();
             break;
@@ -204,6 +206,7 @@ auto Solitaire::onKeyboardPress(KeyCode keyCode) -> void
                 gameInputHandler = &m_freecell;
                 gameHandler = &m_freecell;
             }
+            m_eventQueue.clear();
             gameInputHandler->handleNewGame();
             break;
         default:

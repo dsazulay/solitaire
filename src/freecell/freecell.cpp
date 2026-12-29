@@ -8,9 +8,10 @@ Freecell::Freecell()
     m_gameLogic.init(&m_boardManager);
 }
 
-auto Freecell::init(AnimationEngine* engine) -> void
+auto Freecell::init(AnimationEngine* engine, EventQueue* eventQueue) -> void
 {
     animationEngine = engine;
+    m_eventQueue = eventQueue;
     createOpenCellsAndFoundations();
     m_dataManager.loadPlayerData();
     m_boardManager.createDeck();
@@ -27,56 +28,10 @@ auto Freecell::update() -> void
     if (m_currentState == GameState::Playing)
     {
         m_matchData.currentTime = Timer::time - m_matchData.startTime - m_matchData.timePaused;
-
-        if (EventHolder::eventList.size() > 0)
-        {
-            Event& e = EventHolder::eventList[0];
-            switch (e.type)
-            {
-                case Event::Type::DragStart:
-                    handleClick(e.floatValue, e.floatValue2, true, true);
-                    break;
-                case Event::Type::DragEnd:
-                    handleClick(e.floatValue, e.floatValue2, true, false);
-                    break;
-                case Event::Type::DoubleClick:
-                    handleDoubleClick(e.floatValue, e.floatValue2);
-                    break;
-                case Event::Type::NewGame:
-                    handleNewGame();
-                    break;
-                case Event::Type::Restart:
-                    handleRestart();
-                    break;
-                case Event::Type::Undo:
-                    handleUndo();
-                    break;
-                case Event::Type::Redo:
-                    handleRedo();
-                    break;
-                case Event::Type::Pause:
-                    handlePause();
-                    break;
-                case Event::Type::PrintCards:
-                    handlePrintCards();
-                    break;
-                default:
-            }
-        }
     }
     else if (m_currentState == GameState::Pause)
     {
-        if (EventHolder::eventList.size() > 0)
-        {
-            Event& e = EventHolder::eventList[0];
-            switch (e.type)
-            {
-                case Event::Type::Pause:
-                    handlePause();
-                    break;
-                default:
-            }
-        }
+        // paused
     }
     else if (m_currentState == GameState::WinAnimation)
     {
@@ -89,8 +44,7 @@ auto Freecell::update() -> void
         {
             m_currentState = GameState::Won;
             m_dataManager.updatePlayerData(true, m_matchData.currentTime);
-            Event e{ .type = Event::Type::GameWin };
-            EventHolder::eventList.push_back(e);
+            m_eventQueue->push(GameWinEvent{});
         }
     }
     else if (m_currentState == GameState::Won)

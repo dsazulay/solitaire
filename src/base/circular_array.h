@@ -3,6 +3,8 @@
 #include "types.h"
 #include <array>
 #include <optional>
+#include <type_traits>
+#include <utility>
 
 template<typename T, u32 N>
 class CircularArray 
@@ -37,8 +39,16 @@ public:
         auto operator--() -> IteratorImpl& { --m_index; return *this; }
         auto operator--(int) -> IteratorImpl { IteratorImpl tmp = *this; --m_index; return tmp; }
 
-        auto operator+=(difference_type n) -> IteratorImpl& { m_index += n; return *this; }
-        auto operator-=(difference_type n) -> IteratorImpl& { m_index -= n; return *this; }
+        auto operator+=(difference_type n) -> IteratorImpl&
+        {
+            m_index = static_cast<u32>(static_cast<difference_type>(m_index) + n);
+            return *this;
+        }
+        auto operator-=(difference_type n) -> IteratorImpl&
+        {
+            m_index = static_cast<u32>(static_cast<difference_type>(m_index) - n);
+            return *this;
+        }
 
         friend auto operator+(IteratorImpl it, difference_type n) -> IteratorImpl { it += n; return it; }
         friend auto operator+(difference_type n, IteratorImpl it) -> IteratorImpl { it += n; return it; }
@@ -49,29 +59,26 @@ public:
         }
 
         auto operator[](difference_type n) const -> reference { return *(*this + n); }
-        auto operator==(const IteratorImpl& other) const -> bool { return m_index == other.m_index; }
         auto operator<=>(const IteratorImpl& other) const = default;
     private:
         template<bool> friend class IteratorImpl;
         std::conditional_t<IsConst, const CircularArray*, CircularArray*> m_container{ nullptr };
-        u32 m_index;
+        u32 m_index{ 0 };
     };
 
     using iterator       = IteratorImpl<false>;
     using const_iterator = IteratorImpl<true>;
 
-    auto push_back(T t) -> void
+    auto push_back(const T& t) -> void
     {
         array[tail] = t;
-        tail = (tail + 1) % N;
-        if (count == N)
-        {
-            head = (head + 1) % N;
-        }
-        else
-        {
-            ++count;
-        }
+        advanceAfterPush();
+    }
+
+    auto push_back(T&& t) -> void
+    {
+        array[tail] = std::move(t);
+        advanceAfterPush();
     }
 
     auto pop() -> std::optional<T>
@@ -82,9 +89,17 @@ public:
         }
 
         u32 current = head;
-        head = (head + 1) % N;
+        T value = std::move(array[current]);
+        head = wrapIndex(head + 1);
         --count;
-        return array[current];
+        return value;
+    }
+
+    auto clear() -> void
+    {
+        head = 0;
+        tail = 0;
+        count = 0;
     }
 
     auto remove_at(u32 index) -> std::optional<T>
@@ -94,28 +109,30 @@ public:
             return std::nullopt;
         }
 
-        u32 target = (head + index) % N;
-        T removed = array[target];
+        u32 target = wrapIndex(head + index);
+        T removed = std::move(array[target]);
 
-        if (index < (u32)(count / 2))
+        if (index < (count / 2))
         {
             for (u32 i = index; i > 0; --i)
             {
-                u32 current = (head + i) % N;
-                u32 prev = (head + i - 1) % N;
-                array[current] = array[prev];
+                u32 current = wrapIndex(head + i);
+                u32 prev = wrapIndex(head + i - 1);
+                array[current] = std::move(array[prev]);
             }
-            head = (head + 1) % N;
+            array[head] = T{};
+            head = wrapIndex(head + 1);
         }
         else
         {
             for (u32 i = index; i + 1 < count; ++i)
             {
-                u32 current = (head + i) % N;
-                u32 next = (head + i + 1) % N;
-                array[current] = array[next];
+                u32 current = wrapIndex(head + i);
+                u32 next = wrapIndex(head + i + 1);
+                array[current] = std::move(array[next]);
             }
-            tail = (tail + N - 1) % N;
+            tail = wrapIndex(tail + N - 1);
+            array[tail] = T{};
         }
 
         --count;
@@ -129,31 +146,48 @@ public:
             return std::nullopt;
         }
 
-        u32 target = (head + index) % N;
-        u32 last = (head + count - 1) % N;
-        T removed = array[target];
+        u32 target = wrapIndex(head + index);
+        u32 last = wrapIndex(head + count - 1);
+        T removed = std::move(array[target]);
 
         if (target != last)
         {
-            array[target] = array[last];
+            array[target] = std::move(array[last]);
         }
 
-        tail = (tail + N - 1) % N;
+        tail = wrapIndex(tail + N - 1);
+        array[tail] = T{};
         --count;
         return removed;
     }
 
+    [[nodiscard]] auto front() -> T&
+    {
+        return array[head];
+    }
+    [[nodiscard]] auto front() const -> const T&
+    {
+        return array[head];
+    }
     [[nodiscard]] auto operator[](u32 index) -> T&
     {
-        return array[(head + index) % N];
+        return array[wrapIndex(head + index)];
     }
     [[nodiscard]] auto operator[](u32 index) const -> const T&
     {
-        return array[(head + index) % N];
+        return array[wrapIndex(head + index)];
     }
-    [[nodiscard]] auto size() -> u32
+    [[nodiscard]] auto size() const -> u32
     {
         return count;
+    }
+    [[nodiscard]] auto empty() const -> bool
+    {
+        return count == 0;
+    }
+    [[nodiscard]] auto full() const -> bool
+    {
+        return count == N;
     }
 
     [[nodiscard]] auto begin() -> iterator { return iterator(this, 0); }
@@ -166,6 +200,31 @@ public:
     [[nodiscard]] auto cend()   const -> const_iterator { return const_iterator(this, count); }
 
 private:
+    static constexpr auto wrapIndex(u32 index) -> u32
+    {
+        if constexpr ((N & (N - 1)) == 0)
+        {
+            return index & (N - 1);
+        }
+        else
+        {
+            return index % N;
+        }
+    }
+
+    auto advanceAfterPush() -> void
+    {
+        tail = wrapIndex(tail + 1);
+        if (count == N)
+        {
+            head = wrapIndex(head + 1);
+        }
+        else
+        {
+            ++count;
+        }
+    }
+
     std::array<T, N> array{};
     u32 head{ 0 };
     u32 tail{ 0 };

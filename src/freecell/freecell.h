@@ -28,12 +28,14 @@ struct Move
     }
 };
 
+class EventQueue;
+
 class Freecell : public IInputHandler, public IGameHandler
 {
     using IsLegalMoveFunc = bool(FreecellGameLogic::*)(CardEntity* card, const CardStack& stack);
 public:
     Freecell();
-    auto  init(AnimationEngine* engine) -> void;
+    auto  init(AnimationEngine* engine, EventQueue* eventQueue) -> void;
     auto  update() -> void override;
 
     auto handleClick(double xPos, double yPos, bool isDragging,
@@ -73,5 +75,6 @@ private:
     FreecellGameLogic m_gameLogic{};
     History<Move> m_history;
     AnimationEngine* animationEngine{};
+    EventQueue* m_eventQueue{};
 };
 

@@ -3,6 +3,7 @@
 #include "graphics/vulkan_engine.h"
 #include "window.h"
 #include "base/types.h"
+#include "event.h"
 #include "keycodes.h"
 #include "graphics/vulkan_renderer.h"
 #include "ui_renderer.h"
@@ -32,6 +33,7 @@ private:
     auto terminate() -> void;
     auto mainLoop() -> void;
 
+    auto processEvents() -> void;
     auto onKeyboardPress(KeyCode e) -> void;
     auto onGameWin() -> void;
 
@@ -41,6 +43,7 @@ private:
     ) -> void;
 
     AppConfig m_appConfig;
+    EventQueue m_eventQueue;
     Window m_window;
     VulkanEngine m_vulkanEngine;
     VulkanRenderer m_vulkanRenderer;

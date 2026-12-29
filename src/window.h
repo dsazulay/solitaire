@@ -8,10 +8,12 @@
 #include <vulkan/vulkan.h>
 #include <glm/vec2.hpp>
 
+class EventQueue;
+
 class Window
 {
 public:
-    auto init() -> void;
+    auto init(EventQueue* eventQueue) -> void;
     auto terminate() -> void;
     auto createWindow(int width, int height, const char* name) -> void;
     auto shouldClose() const -> bool;
@@ -42,4 +44,5 @@ private:
     f32 m_dragStartTime{};
     glm::ivec2 m_windowSize{};
     GLFWwindow* m_glfwWindow{};
+    EventQueue* m_eventQueue{};
 };

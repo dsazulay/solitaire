@@ -17,8 +17,9 @@ static inline auto chk(VkResult result) -> void
     }
 }
 
-auto UiRenderer::init(Window* window, VulkanPointers vulkanPointers) -> void
+auto UiRenderer::init(Window* window, VulkanPointers vulkanPointers, EventQueue* eventQueue) -> void
 {
+    m_eventQueue = eventQueue;
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void) io;
@@ -189,26 +190,22 @@ auto UiRenderer::renderTopBar() -> void
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - 464) * 0.5);
         if (ImGui::Button("New Game", ImVec2{110, 28}))
         {
-            Event e{ .type = Event::Type::NewGame };
-            EventHolder::eventList.push_back(e);
+            m_eventQueue->push(NewGameEvent{});
         }
         ImGui::SameLine();
         if (ImGui::Button("Restart", ImVec2{110, 28}))
         {
-            Event e{ .type = Event::Type::Restart };
-            EventHolder::eventList.push_back(e);
+            m_eventQueue->push(RestartEvent{});
         }
         ImGui::SameLine();
         if (ImGui::Button("Undo", ImVec2{110, 28}))
         {
-            Event e{ .type = Event::Type::Undo };
-            EventHolder::eventList.push_back(e);
+            m_eventQueue->push(UndoEvent{});
         }
         ImGui::SameLine();
         if (ImGui::Button("Redo", ImVec2{110, 28}))
         {
-            Event e{ .type = Event::Type::Redo };
-            EventHolder::eventList.push_back(e);
+            m_eventQueue->push(RedoEvent{});
         }
 
         ImGui::TableNextColumn();
@@ -276,8 +273,7 @@ auto UiRenderer::renderWonWindow() -> void
     if (ImGui::Button("Play again", ImVec2{110, 28}))
     {
         hideWonWindow();
-        Event e{ .type = Event::Type::NewGame };
-        EventHolder::eventList.push_back(e);
+        m_eventQueue->push(NewGameEvent{});
     }
     popPopupWindowStyle();
     ImGui::End();
@@ -375,18 +371,15 @@ auto UiRenderer::renderDebugWindow() -> void
     }
     if (ImGui::Button("Recompile Shaders"))
     {
-        Event e{ .type = Event::Type::RecompileShaders };
-        EventHolder::eventList.push_back(e);
+        m_eventQueue->push(RecompileShadersEvent{});
     }
     if (ImGui::Button("Print cards positions"))
     {
-        Event e{ .type = Event::Type::PrintCards };
-        EventHolder::eventList.push_back(e);
+        m_eventQueue->push(PrintCardsEvent{});
     }
     if (ImGui::Button("Restart particles"))
     {
-        Event e{ .type = Event::Type::RestartParticles };
-        EventHolder::eventList.push_back(e);
+        m_eventQueue->push(RestartParticlesEvent{});
     }
 
     ImGui::End();

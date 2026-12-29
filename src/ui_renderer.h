@@ -14,10 +14,12 @@ struct WindowConfig
     ImVec2 cellPadding;
 };
 
+class EventQueue;
+
 class UiRenderer
 {
 public:
-    auto init(Window* window, VulkanPointers vulkanPointers) -> void;
+    auto init(Window* window, VulkanPointers vulkanPointers, EventQueue* eventQueue) -> void;
     auto terminate() -> void;
     auto render() -> void;
     auto renderMode() -> int;
@@ -59,4 +61,5 @@ private:
     WindowConfig m_statsWindowConfig{};
     PlayerData* m_playerData{};
     MatchData* m_matchData{};
+    EventQueue* m_eventQueue{};
 };

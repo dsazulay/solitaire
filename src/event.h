@@ -2,38 +2,56 @@
 
 #include "base/types.h"
 #include "base/circular_array.h"
+#include "keycodes.h"
 
-struct Event
-{
-    enum class Type : i32
-    {
-        None = 0,
-        Keypress,
-        DragStart,
-        DragEnd,
-        DoubleClick,
+#include <optional>
+#include <variant>
 
-        NewGame,
-        Restart,
-        Pause,
-        GameWin,
-        Undo,
-        Redo,
+struct KeyPressEvent         { KeyCode key; };
+struct DragStartEvent        { f32 x; f32 y; };
+struct DragEndEvent          { f32 x; f32 y; };
+struct DoubleClickEvent      { f32 x; f32 y; };
 
-        RecompileShaders,
-        PrintCards,
-        RestartParticles,
-    };
+struct NewGameEvent          {};
+struct RestartEvent          {};
+struct PauseEvent            {};
+struct UndoEvent             {};
+struct RedoEvent             {};
+struct GameWinEvent          {};
 
-    Type type{};
-    i32 value{};
-    f32 floatValue{};
-    f32 floatValue2{};
-};
+struct RecompileShadersEvent {};
+struct PrintCardsEvent       {};
+struct RestartParticlesEvent {};
 
-class EventHolder
+using Event = std::variant<
+    KeyPressEvent,
+    DragStartEvent,
+    DragEndEvent,
+    DoubleClickEvent,
+    NewGameEvent,
+    RestartEvent,
+    PauseEvent,
+    UndoEvent,
+    RedoEvent,
+    GameWinEvent,
+    RecompileShadersEvent,
+    PrintCardsEvent,
+    RestartParticlesEvent
+>;
+
+class EventQueue
 {
 public:
-    static CircularArray<Event, 32> eventList;
+    static constexpr u32 Capacity = 64;
+
+    auto push(const Event& event) -> void;
+    auto pop() -> std::optional<Event>;
+    auto clear() -> void;
+    [[nodiscard]] auto empty() const -> bool;
+    [[nodiscard]] auto full() const -> bool;
+    [[nodiscard]] auto size() const -> u32;
+
+private:
+    CircularArray<Event, Capacity> m_queue;
 };
 

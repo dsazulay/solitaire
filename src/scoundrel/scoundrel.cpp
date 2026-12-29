@@ -1,5 +1,4 @@
 #include "scoundrel.h"
-#include "../event.h"
 #include "scoundrel_boardmanager.h"
 
 constexpr const int MAX_LIFE = 20;
@@ -20,35 +19,6 @@ auto Scoundrel::init(AnimationEngine* engine) -> void
 
 auto Scoundrel::update() -> void
 {
-    if (EventHolder::eventList.size() > 0)
-    {
-        Event& e = EventHolder::eventList[0];
-        switch (e.type)
-        {
-            case Event::Type::DragStart:
-                handleClick(e.floatValue, e.floatValue2, true, true);
-                break;
-            case Event::Type::DragEnd:
-                handleClick(e.floatValue, e.floatValue2, true, false);
-                break;
-            case Event::Type::DoubleClick:
-                handleDoubleClick(e.floatValue, e.floatValue2);
-                break;
-            case Event::Type::NewGame:
-                handleNewGame();
-                break;
-            case Event::Type::Restart:
-                handleRestart();
-                break;
-            case Event::Type::Undo:
-                handleUndo();
-                break;
-            case Event::Type::Redo:
-                handleRedo();
-                break;
-            default:
-        }
-    }
 }
 
 auto Scoundrel::moveBackAndDeselectCard() -> void
