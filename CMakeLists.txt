@@ -4,6 +4,7 @@ cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 include(FetchContent)
 
 cmake_policy(VERSION 3.20)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 project(Solitaire
         VERSION 1.0.0.0
         LANGUAGES C CXX
