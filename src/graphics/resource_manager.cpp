@@ -3,8 +3,6 @@
 #include "../base/logger.h"
 
 #include <slang/slang.h>
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
 #include <ktx.h>
 #include <ktxvulkan.h>
 #define TINYOBJLOADER_IMPLEMENTATION

@@ -16,6 +16,7 @@ include_directories(SYSTEM $ENV{VULKAN_SDK}/include)
 include_directories(external/imgui)
 include_directories(SYSTEM external/ktx/include)
 include_directories(SYSTEM external/ktx/other_include)
+include_directories(SYSTEM external/tiny_obj_loader)
 
 # glm
 FetchContent_Declare(
@@ -58,12 +59,6 @@ add_library(imgui STATIC ${IMGUI_SOURCES})
 target_compile_definitions(imgui PRIVATE IMGUI_IMPL_VULKAN_NO_PROTOTYPES)
 target_link_libraries(imgui PUBLIC ${SDL_LIBRARY})
 
-# stb_image
-add_subdirectory(external/stb_image)
-
-# tiny_obj_loader
-add_subdirectory(external/tiny_obj_loader)
-
 # doctest
 add_subdirectory(external/doctest)
 
@@ -76,8 +71,7 @@ file(GLOB_RECURSE FILE_SOURCES RELATIVE
 
 add_executable(Solitaire "${FILE_SOURCES}")
 
-target_link_libraries(Solitaire ${SDL_LIBRARY} glm imgui stb_image tiny_obj_loader
-    doctest ktx ${Slang_LIBRARY})
+target_link_libraries(Solitaire ${SDL_LIBRARY} glm imgui doctest ktx ${Slang_LIBRARY})
 
 target_compile_options(Solitaire PRIVATE -Wall -Wextra -Wshadow -pedantic -g)
 target_compile_definitions(Solitaire PRIVATE VK_NO_PROTOTYPES)
