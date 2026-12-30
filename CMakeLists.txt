@@ -1,55 +1,21 @@
-# Project Info
-
-cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.23)
 include(FetchContent)
 
-cmake_policy(VERSION 3.20)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-project(Solitaire
-        VERSION 1.0.0.0
-        LANGUAGES C CXX
-)
-
-# =============================================================
-
-# CMake Settings
-
-set_property(GLOBAL PROPERTY USE_FOLDERS ON)
-set(CMAKE_SUPPRESS_REGENERATION true)
-set(DCMAKE_GENERATOR_PLATFORM "x64")
+project(Solitaire VERSION 0.0.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-SET(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin)
-SET(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/bin)
-SET(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/bin)
-SET(CMAKE_LIBRARY_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/bin)
-SET(CMAKE_LIBRARY_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/bin)
-SET(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/bin)
-SET(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/bin)
-if(NOT CMAKE_DEBUG_POSTFIX)
-  set(CMAKE_DEBUG_POSTFIX d)
+
+if (NOT IS_DIRECTORY $ENV{VULKAN_SDK})
+    message(WARNING "Vulkan SDK not detected, if installed please set VULKAN_SDK env var or manually provide libraries")
+else()
+    message(STATUS "Found Vulkan SDK in $ENV{VULKAN_SDK}")
 endif()
-
-# =============================================================
-
-# Dependencies
 
 # SDL3, Volk, VMA, glm and Slang are taken from the SDK
 include_directories(SYSTEM $ENV{VULKAN_SDK}/include)
 include_directories(external/imgui)
 include_directories(SYSTEM external/ktx/include)
 include_directories(SYSTEM external/ktx/other_include)
-
-# glfw
-FetchContent_Declare(
-    glfw
-    GIT_REPOSITORY https://github.com/glfw/glfw.git
-    GIT_TAG 3.4
-    GIT_SHALLOW TRUE
-    FIND_PACKAGE_ARGS NAMES glfw3
-)
-FetchContent_MakeAvailable(glfw)
 
 # glm
 FetchContent_Declare(
@@ -75,6 +41,8 @@ add_library(ktx STATIC ${KTX_SOURCES})
 
 find_library(Slang_LIBRARY NAMES slang slang-compiler HINTS "$ENV{VULKAN_SDK}/lib" REQUIRED)
 
+find_library(SDL_LIBRARY NAMES SDL3 HINTS "$ENV{VULKAN_SDK}/lib" REQUIRED)
+
 # ImGui
 set(IMGUI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external/imgui)
 set(IMGUI_SOURCES
@@ -83,30 +51,21 @@ set(IMGUI_SOURCES
     ${IMGUI_DIR}/imgui_tables.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp
     ${IMGUI_DIR}/imgui.cpp
-    ${IMGUI_DIR}/imgui_impl_glfw.cpp
+    ${IMGUI_DIR}/imgui_impl_sdl3.cpp
     ${IMGUI_DIR}/imgui_impl_vulkan.cpp)
 add_library(imgui STATIC ${IMGUI_SOURCES})
 
 target_compile_definitions(imgui PRIVATE IMGUI_IMPL_VULKAN_NO_PROTOTYPES)
-
-target_link_libraries(imgui PUBLIC glfw)
+target_link_libraries(imgui PUBLIC ${SDL_LIBRARY})
 
 # stb_image
-message(STATUS "Installing stb_image")
 add_subdirectory(external/stb_image)
-set_property(TARGET stb_image PROPERTY FOLDER "Dependencies")
 
 # tiny_obj_loader
-message(STATUS "Installing tiny_obj_loader")
 add_subdirectory(external/tiny_obj_loader)
-set_property(TARGET tiny_obj_loader PROPERTY FOLDER "Dependencies")
 
 # doctest
-message(STATUS "Installing doctest")
 add_subdirectory(external/doctest)
-set_property(TARGET doctest PROPERTY FOLDER "Dependencies")
-
-# =============================================================
 
 # Sources
 file(GLOB_RECURSE FILE_SOURCES RELATIVE
@@ -115,31 +74,15 @@ file(GLOB_RECURSE FILE_SOURCES RELATIVE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.h
 )
 
-# =============================================================
-
-# Finalize App
-
 add_executable(Solitaire "${FILE_SOURCES}")
 
+target_link_libraries(Solitaire ${SDL_LIBRARY} glm imgui stb_image tiny_obj_loader
+    doctest ktx ${Slang_LIBRARY})
+
+target_compile_options(Solitaire PRIVATE -Wall -Wextra -Wshadow -pedantic -g)
 target_compile_definitions(Solitaire PRIVATE VK_NO_PROTOTYPES)
 target_compile_definitions(Solitaire PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
 target_compile_definitions(Solitaire PRIVATE $<$<CONFIG:Debug>:DEBUG>)
 
-# =============================================================
-
-# Finish Dependencies
-
-target_link_libraries(Solitaire glm imgui stb_image
-    tiny_obj_loader doctest ktx ${Slang_LIBRARY})
-
-# =============================================================
-
-# Finish Settings
-
-target_compile_options(Solitaire PRIVATE -Wall -Wextra -Wshadow
-    -pedantic -g)
-
 # Change output dir to bin
-set_target_properties(Solitaire PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
-)
+set_target_properties(Solitaire PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)

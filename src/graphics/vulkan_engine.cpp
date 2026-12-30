@@ -39,7 +39,7 @@ static inline void chkSwapchain(VkResult result)
     }
 }
 
-auto VulkanEngine::init(u32 extensionsCount, const char** requiredExtensions) -> void
+auto VulkanEngine::init(u32 extensionsCount, const char* const* requiredExtensions) -> void
 {
     volkInitialize();
     // Instance

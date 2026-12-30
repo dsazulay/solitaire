@@ -89,7 +89,7 @@ struct VulkanPointers
 class VulkanEngine
 {
 public:
-    auto init(u32 extensionsCount, const char** requiredExtensions) -> void;
+    auto init(u32 extensionsCount, const char* const* requiredExtensions) -> void;
     auto terminate() -> void;
     auto createSwapchain() -> void;
     auto render() -> void;

@@ -1,5 +1,8 @@
 #include "window.h"
 
+#include <SDL3/SDL_vulkan.h>
+#include <imgui_impl_sdl3.h>
+
 #include "event.h"
 #include "keycodes.h"
 #include "base/logger.h"
@@ -8,108 +11,141 @@ constexpr f32 DOUBLE_CLICK_MIN_TIME = 0.05f;
 constexpr f32 DOUBLE_CLICK_MAX_TIME = 0.2f;
 glm::vec2 Window::mousePos{};
 
+namespace
+{
+    auto getTimeSeconds() -> f32
+    {
+        return static_cast<f32>(static_cast<f64>(SDL_GetTicksNS()) * 1e-9);
+    }
+}
+
 auto Window::init(EventQueue* eventQueue) -> void
 {
     m_eventQueue = eventQueue;
-    glfwInit();
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+    if (!SDL_Init(SDL_INIT_VIDEO))
+    {
+        logger::logError("Failed to initialize SDL: {}", SDL_GetError());
+    }
 }
 
 auto Window::terminate() -> void
 {
-    glfwTerminate();
+    if (m_sdlWindow != nullptr)
+    {
+        SDL_DestroyWindow(m_sdlWindow);
+        m_sdlWindow = nullptr;
+    }
+    SDL_Quit();
 }
 
 auto Window::createWindow(i32 width, i32 height, const char* name) -> void
 {
     m_windowSize = { width, height };
-    m_glfwWindow = glfwCreateWindow(width, height, name, nullptr, nullptr);
-    if (m_glfwWindow == nullptr)
+    m_sdlWindow = SDL_CreateWindow(name, width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (m_sdlWindow == nullptr)
     {
-        logger::logError("Failed to create GLFW window");
+        logger::logError("Failed to create SDL window: {}", SDL_GetError());
         return;
     }
-    glfwMakeContextCurrent(m_glfwWindow);
-    glfwSetWindowUserPointer(m_glfwWindow, this);
-    glfwSetFramebufferSizeCallback(m_glfwWindow, frameBufferSizeCallback);
-    glfwSetCursorPosCallback(m_glfwWindow, cursorPositionCallback);
-    glfwSetMouseButtonCallback(m_glfwWindow, mouseButtonCallback);
-    glfwSetKeyCallback(m_glfwWindow, keyboardCallback);
 }
 
 auto Window::shouldClose() const -> bool
 {
-    return glfwWindowShouldClose(m_glfwWindow);
+    return m_shouldClose;
 }
 
 auto Window::isFocused() const -> bool
 {
-    return glfwGetWindowAttrib(m_glfwWindow, GLFW_FOCUSED);
+    return m_sdlWindow != nullptr && (SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_INPUT_FOCUS) != 0;
 }
 
 auto Window::swapBuffers() const -> void
 {
-    glfwSwapBuffers(m_glfwWindow);
+    // Unused for Vulkan; presentation is handled by VulkanEngine
 }
 
 auto Window::pollEvents() -> void
 {
-    glfwPollEvents();
+    SDL_Event event;
+    while (SDL_PollEvent(&event))
+    {
+        ImGui_ImplSDL3_ProcessEvent(&event);
+
+        switch (event.type)
+        {
+            case SDL_EVENT_QUIT:
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                m_shouldClose = true;
+                break;
+            case SDL_EVENT_MOUSE_MOTION:
+                handleCursorPosition(event.motion.x, event.motion.y);
+                break;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                handleMouseButton(event.button.button, true);
+                break;
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+                handleMouseButton(event.button.button, false);
+                break;
+            case SDL_EVENT_KEY_DOWN:
+                if (!event.key.repeat)
+                {
+                    handleKeyPress(event.key.key);
+                }
+                break;
+            default:
+                break;
+        }
+    }
 }
 
 auto Window::createVulkanSurface(VkInstance instance) -> VkSurfaceKHR
 {
-    VkSurfaceKHR surface;
-    // TODO: add check
-    glfwCreateWindowSurface(instance, m_glfwWindow, nullptr, &surface);
+    VkSurfaceKHR surface{};
+    if (!SDL_Vulkan_CreateSurface(m_sdlWindow, instance, nullptr, &surface))
+    {
+        logger::logError("Failed to create Vulkan surface: {}", SDL_GetError());
+    }
 
     return surface;
 }
 
-auto Window::getRequiredExtensions(u32 *extensionsCount) -> const char**
+auto Window::getRequiredExtensions(u32* extensionsCount) -> const char* const*
 {
-    return glfwGetRequiredInstanceExtensions(extensionsCount);
+    return SDL_Vulkan_GetInstanceExtensions(extensionsCount);
 }
 
 auto Window::getFramebufferSize() -> glm::ivec2
 {
-    glm::ivec2 size;
-    glfwGetFramebufferSize(m_glfwWindow, &size.x, &size.y);
+    glm::ivec2 size{};
+    SDL_GetWindowSizeInPixels(m_sdlWindow, &size.x, &size.y);
     return size;
 }
 
-auto Window::getGlfwWindow() -> GLFWwindow*
+auto Window::getSdlWindow() -> SDL_Window*
 {
-    return m_glfwWindow;
+    return m_sdlWindow;
 }
 
-auto Window::cursorPositionCallback(f64 x, f64 y) -> void
+auto Window::handleCursorPosition(f32 x, f32 y) -> void
 {
     // Invert y position so that 0 is on the bottom
-    mousePos = { (f32) x, ((f32) m_windowSize.y) - (f32) y };
+    mousePos = { x, static_cast<f32>(m_windowSize.y) - y };
 }
 
-auto Window::mouseButtonCallback(i32 button, i32 action) -> void
+auto Window::handleMouseButton(u8 button, bool pressed) -> void
 {
-    // TODO: move this to imgui class
-    //auto& io = ImGui::GetIO();
-    //if (io.WantCaptureMouse)
-    //    return;
-
-    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    if (button == SDL_BUTTON_LEFT && pressed)
     {
-        m_dragStartTime = (f32) glfwGetTime();
+        m_dragStartTime = getTimeSeconds();
 
         m_eventQueue->push(DragStartEvent{ mousePos.x, mousePos.y });
     }
-
-    else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
+    else if (button == SDL_BUTTON_LEFT && !pressed)
     {
         m_eventQueue->push(DragEndEvent{ mousePos.x, mousePos.y });
 
-        auto clickTime = (f32) glfwGetTime();
-        float timeDiff = clickTime - m_lastClickTime;
+        f32 clickTime = getTimeSeconds();
+        f32 timeDiff = clickTime - m_lastClickTime;
         m_lastClickTime = clickTime;
 
         if (timeDiff > DOUBLE_CLICK_MIN_TIME && timeDiff < DOUBLE_CLICK_MAX_TIME)
@@ -117,43 +153,18 @@ auto Window::mouseButtonCallback(i32 button, i32 action) -> void
             m_eventQueue->push(DoubleClickEvent{ mousePos.x, mousePos.y });
             return;
         }
-
-        //if (clickTime - m_dragStartTime < 0.05)
-        //{
-        //    MouseClickEvent e(mousePos.x, mousePos.y);
-        //    Dispatcher<MouseClickEvent>::post(e);
-        //}
     }
 }
 
-auto Window::frameBufferSizeCallback(GLFWwindow*, i32, i32) -> void
+auto Window::handleKeyPress(SDL_Keycode key) -> void
 {
-    // TODO: afjust the surface size for vulakn
-}
-
-auto Window::cursorPositionCallback(GLFWwindow* window, f64 xpos, f64 ypos) -> void
-{
-    Window* w = (Window*) glfwGetWindowUserPointer(window);
-    w->cursorPositionCallback(xpos, ypos);
-}
-
-auto Window::mouseButtonCallback(GLFWwindow* window, i32 button, i32 action, i32) -> void
-{
-    Window* w = (Window*) glfwGetWindowUserPointer(window);
-    w->mouseButtonCallback(button, action);
-}
-
-auto Window::keyboardCallback(GLFWwindow* window, i32 key, i32, i32 action, i32) -> void
-{
-    if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+    if (key == SDLK_ESCAPE)
     {
-        glfwSetWindowShouldClose(window, true);
+        m_shouldClose = true;
     }
-
-    else if (action == GLFW_PRESS)
+    else
     {
-        Window* w = static_cast<Window*>(glfwGetWindowUserPointer(window));
-        w->m_eventQueue->push(KeyPressEvent{ static_cast<KeyCode>(key) });
+        m_eventQueue->push(KeyPressEvent{ static_cast<KeyCode>(key) });
     }
 }
 

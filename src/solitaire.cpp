@@ -40,7 +40,7 @@ auto Solitaire::init() -> void
 
 
     u32 extensionsCount;
-    const char** extensions = m_window.getRequiredExtensions(&extensionsCount);
+    const char* const* extensions = m_window.getRequiredExtensions(&extensionsCount);
     m_vulkanEngine.init(extensionsCount, extensions);
 
     VkSurfaceKHR surface = m_window.createVulkanSurface(m_vulkanEngine.instance());

@@ -1,6 +1,6 @@
 #include "ui_renderer.h"
 
-#include <imgui_impl_glfw.h>
+#include <imgui_impl_sdl3.h>
 #include <imgui_impl_vulkan.h>
 #include <volk/volk.h>
 
@@ -42,7 +42,7 @@ auto UiRenderer::init(Window* window, VulkanPointers vulkanPointers, EventQueue*
     VkFormat format = VK_FORMAT_B8G8R8A8_UNORM;
     VkFormat depthFormat{ VK_FORMAT_D32_SFLOAT_S8_UINT };
     // Setup Platform/Renderer backends
-    ImGui_ImplGlfw_InitForVulkan(window->getGlfwWindow(), true);
+    ImGui_ImplSDL3_InitForVulkan(window->getSdlWindow());
     ImGui_ImplVulkan_InitInfo init_info = {};
     init_info.ApiVersion = VK_API_VERSION_1_3;              // Pass in your value of VkApplicationInfo::apiVersion, otherwise will default to header version.
     init_info.Instance = vulkanPointers.instance;
@@ -69,14 +69,14 @@ auto UiRenderer::init(Window* window, VulkanPointers vulkanPointers, EventQueue*
 auto UiRenderer::terminate() -> void
 {
     ImGui_ImplVulkan_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
+    ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
 }
 
 auto UiRenderer::render() -> void
 {
     ImGui_ImplVulkan_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
 
     pushTopBarStyle();

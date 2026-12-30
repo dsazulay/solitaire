@@ -2,9 +2,7 @@
 
 #include "base/types.h"
 
-#define GLFW_INCLUDE_NONE
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h>
+#include <SDL3/SDL.h>
 #include <vulkan/vulkan.h>
 #include <glm/vec2.hpp>
 
@@ -21,28 +19,21 @@ public:
     auto swapBuffers() const -> void;
     auto pollEvents() -> void;
     auto createVulkanSurface(VkInstance instance) -> VkSurfaceKHR;
-    auto getRequiredExtensions(u32* extensionsCount) -> const char**;
+    auto getRequiredExtensions(u32* extensionsCount) -> const char* const*;
     auto getFramebufferSize() -> glm::ivec2;
-    auto getGlfwWindow() -> GLFWwindow*;
+    auto getSdlWindow() -> SDL_Window*;
 
     static glm::vec2 mousePos;
 
 private:
-    auto cursorPositionCallback(f64 x, f64 y) -> void;
-    auto mouseButtonCallback(i32 button, i32 action) -> void;
-
-    static auto frameBufferSizeCallback(
-        GLFWwindow* window, i32 width, i32 height) -> void;
-    static auto cursorPositionCallback(
-        GLFWwindow* window, f64 xpos, f64 ypos) -> void;
-    static auto mouseButtonCallback(
-        GLFWwindow* window, i32 button, i32 action, int mods) -> void;
-    static auto keyboardCallback(
-        GLFWwindow* window, i32 key, i32 scancode, i32 action, i32 mods) -> void;
+    auto handleCursorPosition(f32 x, f32 y) -> void;
+    auto handleMouseButton(u8 button, bool pressed) -> void;
+    auto handleKeyPress(SDL_Keycode key) -> void;
 
     f32 m_lastClickTime{};
     f32 m_dragStartTime{};
+    bool m_shouldClose{};
     glm::ivec2 m_windowSize{};
-    GLFWwindow* m_glfwWindow{};
+    SDL_Window* m_sdlWindow{};
     EventQueue* m_eventQueue{};
 };
